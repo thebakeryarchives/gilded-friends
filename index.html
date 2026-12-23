@@ -175,5 +175,133 @@
       name.addEventListener('pointercancel', () => { active = null; name.style.zIndex = 3; });
     });
   </script>
+  
+<style>
+#glitterCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 20;
+}
+</style>
+
+<canvas id="glitterCanvas"></canvas>
+
+<script>
+const glitterCanvas = document.getElementById("glitterCanvas");
+const glitterCtx = glitterCanvas.getContext("2d");
+
+let glitterParticles = [];
+let backgroundGlitter = [];
+
+function resizeGlitter() {
+    const dpr = window.devicePixelRatio || 1;
+
+    glitterCanvas.width = window.innerWidth * dpr;
+    glitterCanvas.height = window.innerHeight * dpr;
+
+    glitterCanvas.style.width = window.innerWidth + "px";
+    glitterCanvas.style.height = window.innerHeight + "px";
+
+    glitterCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+resizeGlitter();
+window.addEventListener("resize", resizeGlitter);
+
+// Create background glitter
+for (let i = 0; i < 110; i++) {
+    backgroundGlitter.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        size: Math.random() * 2 + 0.5,
+        speed: Math.random() * 0.4 + 0.1,
+        phase: Math.random() * 6.28
+    });
+}
+
+// Create glitter behind the cursor
+window.addEventListener("pointermove", function(e) {
+    if (e.pointerType === "touch") return;
+
+    for (let i = 0; i < 4; i++) {
+        glitterParticles.push({
+            x: e.clientX + (Math.random() - 0.5) * 15,
+            y: e.clientY + (Math.random() - 0.5) * 15,
+            size: Math.random() * 3 + 1,
+            life: 1,
+            decay: Math.random() * 0.025 + 0.015,
+            dx: (Math.random() - 0.5) * 1.5,
+            dy: (Math.random() - 0.5) * 1.5
+        });
+    }
+});
+
+function sparkle(x, y, size, opacity) {
+    glitterCtx.save();
+    glitterCtx.globalAlpha = opacity;
+    glitterCtx.translate(x, y);
+
+    glitterCtx.shadowBlur = 12;
+    glitterCtx.shadowColor = "#e5bd68";
+    glitterCtx.strokeStyle = "#f4dfaa";
+    glitterCtx.lineWidth = 0.8;
+
+    glitterCtx.beginPath();
+    glitterCtx.moveTo(-size, 0);
+    glitterCtx.lineTo(size, 0);
+    glitterCtx.moveTo(0, -size);
+    glitterCtx.lineTo(0, size);
+    glitterCtx.stroke();
+
+    glitterCtx.fillStyle = "#fff3cf";
+    glitterCtx.beginPath();
+    glitterCtx.arc(0, 0, size * 0.3, 0, Math.PI * 2);
+    glitterCtx.fill();
+
+    glitterCtx.restore();
+}
+
+function animateGlitter() {
+    glitterCtx.clearRect(
+        0, 0,
+        window.innerWidth,
+        window.innerHeight
+    );
+
+    // Background particles
+    backgroundGlitter.forEach(p => {
+        p.y -= p.speed;
+        p.phase += 0.035;
+
+        if (p.y < -5) {
+            p.y = window.innerHeight + 5;
+            p.x = Math.random() * window.innerWidth;
+        }
+
+        const opacity = 0.2 + (Math.sin(p.phase) + 1) * 0.35;
+
+        sparkle(p.x, p.y, p.size, opacity);
+    });
+
+    // Cursor particles
+    glitterParticles = glitterParticles.filter(p => p.life > 0);
+
+    glitterParticles.forEach(p => {
+        p.x += p.dx;
+        p.y += p.dy;
+        p.life -= p.decay;
+
+        sparkle(p.x, p.y, p.size, p.life);
+    });
+
+    requestAnimationFrame(animateGlitter);
+}
+
+animateGlitter();
+</script>
+
 </body>
 </html>
